@@ -51,7 +51,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +68,6 @@ import com.theerthkr.essentialmoments.ml.model.ModelRole
 import com.theerthkr.essentialmoments.ui.theme.LogoRed
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 private const val FALLBACK_VISION_MB = 91L
 private const val FALLBACK_TEXT_MB = 272L
@@ -89,14 +87,14 @@ fun ModelDownloadScreen(
     val context = LocalContext.current
     val app = context.applicationContext as App
     val status by app.modelManager.state.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     var wifiOnly by remember { mutableStateOf(app.modelManager.isWifiOnly()) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
+    // Initial setup gets the manifest on demand from startDownload().
     LaunchedEffect(Unit) {
-        // Refresh the manifest so updates are discoverable; failures are silent
-        // when models are already installed (offline use is supported).
-        app.modelManager.fetchManifest()
+        if (status.fullyReady) {
+            app.modelManager.fetchManifest()
+        }
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -421,12 +419,9 @@ fun ModelDownloadScreen(
                     }
 
                     else -> {
-                        val enabled = !status.checking
                         Button(
-                            onClick = {
-                                scope.launch { app.modelManager.startDownload() }
-                            },
-                            enabled = enabled,
+                            onClick = { app.modelManager.startDownload() },
+                            enabled = !status.checking,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 54.dp),
@@ -440,7 +435,7 @@ fun ModelDownloadScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (status.checking) {
-                                    "Checking for models…"
+                                    "Starting download…"
                                 } else {
                                     "Download all (~${FALLBACK_VISION_MB + FALLBACK_TEXT_MB} MB)"
                                 },
