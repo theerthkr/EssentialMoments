@@ -47,7 +47,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,13 +88,6 @@ fun ModelDownloadScreen(
     val status by app.modelManager.state.collectAsStateWithLifecycle()
     var wifiOnly by remember { mutableStateOf(app.modelManager.isWifiOnly()) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-
-    // Initial setup gets the manifest on demand from startDownload().
-    LaunchedEffect(Unit) {
-        if (status.fullyReady) {
-            app.modelManager.fetchManifest()
-        }
-    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
